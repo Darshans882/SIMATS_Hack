@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceBazaar - Rural Marketplace</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; }
+        
+        .navbar { background: #2e7d32; color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+        .navbar h1 { font-size: 1.5rem; }
+        .nav-links { display: flex; gap: 1rem; }
+        .nav-links button { background: none; border: none; color: white; cursor: pointer; font-size: 1rem; padding: 0.5rem 1rem; border-radius: 4px; }
+        .nav-links button.active { background: rgba(255,255,255,0.2); }
+        .nav-links button:hover { background: rgba(255,255,255,0.1); }
+
+        .container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+        
+        .card { background: white; border-radius: 8px; padding: 2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+        .card h2 { color: #2e7d32; margin-bottom: 1rem; }
+        
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.3rem; font-weight: 500; }
+        .form-group input, .form-group select { width: 100%; padding: 0.7rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #2e7d32; }
+
+        .btn { padding: 0.7rem 1.5rem; border: none; border-radius: 4px; cursor: pointer; font-size: 1rem; font-weight: 500; }
+        .btn-primary { background: #2e7d32; color: white; }
+        .btn-primary:hover { background: #1b5e20; }
+        .btn-secondary { background: #ff6f00; color: white; }
+        .btn-secondary:hover { background: #e65100; }
+        .btn-danger { background: #c62828; color: white; }
+        .btn-danger:hover { background: #ad1457; }
+        .btn-outline { background: white; border: 2px solid #2e7d32; color: #2e7d32; }
+        .btn-outline:hover { background: #f0f0f0; }
+
+        .hidden { display: none !important; }
+
+        .voice-recorder { text-align: center; padding: 2rem; }
+        .mic-btn { width: 120px; height: 120px; border-radius: 50%; border: none; font-size: 3rem; cursor: pointer; background: #2e7d32; color: white; transition: all 0.2s; }
+        .mic-btn:hover { transform: scale(1.05); }
+        .mic-btn.recording { background: #c62828; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+        .recording-status { text-align: center; color: #c62828; font-weight: bold; margin-top: 1rem; }
+        .transcript-box { background: #f9f9f9; border-left: 4px solid #2e7d32; padding: 1rem; margin: 1rem 0; border-radius: 4px; }
+        .transcript-box p { font-style: italic; color: #333; }
+
+        .product-preview { background: #e8f5e9; border: 2px solid #2e7d32; border-radius: 8px; padding: 1.5rem; margin: 1rem 0; }
+        .preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        .preview-item { }
+        .preview-label { font-size: 0.8rem; color: #666; text-transform: uppercase; }
+        .preview-value { font-size: 1.2rem; font-weight: bold; color: #2e7d32; }
+
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; }
+        .product-card { background: white; border-radius: 8px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1); cursor: pointer; transition: all 0.2s; }
+        .product-card:hover { transform: translateY(-3px); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+        .product-card h3 { color: #2e7d32; margin-bottom: 0.5rem; }
+        .product-card .original { font-size: 0.9rem; color: #666; margin-bottom: 0.5rem; }
+        .product-card .details { font-size: 0.9rem; color: #666; margin-bottom: 0.5rem; }
+        .product-card .seller { font-size: 0.85rem; color: #999; border-top: 1px solid #eee; padding-top: 0.5rem; margin-top: 0.5rem; }
+
+        .lang-selector { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+        .lang-btn { padding: 0.5rem 1rem; border: 2px solid #ddd; background: white; border-radius: 20px; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
+        .lang-btn.active { border-color: #2e7d32; background: #2e7d32; color: white; }
+        .lang-btn:hover { border-color: #2e7d32; }
+
+        .success-msg { background: #c8e6c9; border-left: 4px solid #2e7d32; padding: 1rem; border-radius: 4px; color: #1b5e20; margin-bottom: 1rem; }
+        .error-msg { background: #ffcdd2; border-left: 4px solid #c62828; padding: 1rem; border-radius: 4px; color: #b71c1c; margin-bottom: 1rem; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; border-radius: 8px; padding: 2rem; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal-close { float: right; font-size: 1.5rem; cursor: pointer; }
+
+        .loading { text-align: center; padding: 2rem; color: #666; }
+        .spinner { display: inline-block; width: 30px; height: 30px; border: 3px solid #f3f3f3; border-top: 3px solid #2e7d32; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <h1>🎙️ VoiceBazaar</h1>
+    <div class="nav-links">
+        <button class="nav-btn active" data-page="home">Home</button>
+        <button class="nav-btn" data-page="sell">Sell</button>
+        <button class="nav-btn" data-page="buy">Buy</button>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- HOME PAGE -->
+    <div id="home-page" class="page">
+        <div class="card">
+            <h2>Welcome to VoiceBazaar</h2>
+            <p style="margin-bottom: 1rem; color: #666;">A voice-first marketplace for rural sellers across India.</p>
+            <p style="margin-bottom: 1rem; color: #666;">Speak in Tamil, Hindi, Malayalam, Telugu, or English — no typing needed.</p>
+            <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                <button class="btn btn-primary" onclick="goToPage('sell')">🎙️ Start Selling</button>
+                <button class="btn btn-secondary" onclick="goToPage('buy')">🔍 Find Products</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SELL PAGE -->
+    <div id="sell-page" class="page hidden">
+        <div class="card">
+            <h2>Seller Registration</h2>
+            <div class="form-group">
+                <label>Your Name</label>
+                <input type="text" id="seller-name" placeholder="e.g., Ramu">
+            </div>
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="seller-phone" placeholder="10-digit number">
+            </div>
+            <div class="form-group">
+                <label>Location</label>
+                <input type="text" id="seller-location" placeholder="e.g., Madurai, Tamil Nadu">
+            </div>
+            <div class="form-group">
+                <label>Preferred Language</label>
+                <select id="seller-language">
+                    <option value="tamil">தமிழ் (Tamil)</option>
+                    <option value="hindi">हिंदी (Hindi)</option>
+                    <option value="malayalam">മലയാളം (Malayalam)</option>
+                    <option value="telugu">తెలుగు (Telugu)</option>
+                    <option value="english">English</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="registerSeller()">Continue →</button>
+        </div>
+
+        <div id="sell-form" class="card hidden">
+            <h2>List Your Product</h2>
+            <p id="seller-greeting" style="color: #2e7d32; margin-bottom: 1rem;"></p>
+            
+            <div class="form-group">
+                <label>Select Language</label>
+                <div class="lang-selector" id="sell-lang-selector"></div>
+            </div>
+
+            <div class="voice-recorder">
+                <p style="margin-bottom: 1rem; color: #666;">Tap the mic and speak about your product</p>
+                <button class="mic-btn" id="sell-mic-btn" onclick="toggleSellMic()">🎙️</button>
+                <div id="sell-recording-status" class="recording-status hidden">Recording...</div>
+            </div>
+
+            <div id="sell-transcript" class="transcript-box hidden">
+                <p id="sell-transcript-text"></p>
+            </div>
+
+            <div id="sell-preview" class="product-preview hidden">
+                <h3>✅ Your Listing</h3>
+                <div class="preview-grid">
+                    <div class="preview-item">
+                        <div class="preview-label">Product</div>
+                        <div class="preview-value" id="preview-name"></div>
+                    </div>
+                    <div class="preview-item">
+                        <div class="preview-label">Quantity</div>
+                        <div class="preview-value" id="preview-qty"></div>
+                    </div>
+                    <div class="preview-item">
+                        <div class="preview-label">Price</div>
+                        <div class="preview-value" id="preview-price"></div>
+                    </div>
+                    <div class="preview-item">
+                        <div class="preview-label">Unit</div>
+                        <div class="preview-value" id="preview-unit"></div>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="confirmListing()">✅ Confirm & List</button>
+                <button class="btn btn-outline" onclick="resetSellForm()" style="margin-left: 0.5rem;">Try Again</button>
+            </div>
+
+            <div id="sell-success" class="success-msg hidden">
+                ✅ Product listed successfully!
+                <button class="btn btn-primary" onclick="resetSellForm()" style="margin-top: 1rem;">List Another</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BUY PAGE -->
+    <div id="buy-page" class="page hidden">
+        <div class="card">
+            <h2>Find Products</h2>
+            
+            <div class="form-group">
+                <label>Select Language</label>
+                <div class="lang-selector" id="buy-lang-selector"></div>
+            </div>
+
+            <div class="voice-recorder">
+                <p style="margin-bottom: 1rem; color: #666;">Tap the mic and say what you're looking for</p>
+                <button class="mic-btn" id="buy-mic-btn" onclick="toggleBuyMic()">🎙️</button>
+                <div id="buy-recording-status" class="recording-status hidden">Recording...</div>
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+                <input type="text" id="search-input" placeholder="Or type to search...">
+                <button class="btn btn-primary" onclick="searchProducts()" style="margin-top: 0.5rem; width: 100%;">Search</button>
+            </div>
+        </div>
+
+        <div id="products-container" class="card">
+            <div id="products-list" class="products-grid"></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- PRODUCT MODAL -->
+<div id="product-modal" class="modal">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeModal()">&times;</span>
+        <div id="modal-body"></div>
+    </div>
+</div>
+
+<script>
+const API_BASE = "http://10.23.28.246:8000/api";
+const LANGUAGES = ["tamil", "hindi", "malayalam", "telugu", "english"];
+const LANGUAGE_NAMES = {
+    tamil: "தமிழ்",
+    hindi: "हिंदी",
+    malayalam: "മലയാളം",
+    telugu: "తెలుగు",
+    english: "English"
+};
+
+let currentSeller = null;
+let currentLanguage = "english";
+let sellCurrentLanguage = "english";
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+let lastExtracted = null;
+let lastTranscript = null;
+
+// ===== PAGE NAVIGATION =====
+function goToPage(page) {
+    document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
+    document.getElementById(page + "-page").classList.remove("hidden");
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.querySelector(`[data-page="${page}"]`).classList.add("active");
+    
+    if (page === "buy") loadProducts();
+    if (page === "sell") initSellPage();
+}
+
+document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => goToPage(btn.dataset.page));
+});
+
+// ===== LANGUAGE SELECTOR =====
+function initLanguageSelectors() {
+    const buySelector = document.getElementById("buy-lang-selector");
+    const sellSelector = document.getElementById("sell-lang-selector");
+    
+    LANGUAGES.forEach(lang => {
+        const btn = document.createElement("button");
+        btn.className = "lang-btn" + (lang === "english" ? " active" : "");
+        btn.textContent = LANGUAGE_NAMES[lang];
+        btn.onclick = () => {
+            document.querySelectorAll("#buy-lang-selector .lang-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            currentLanguage = lang;
+        };
+        buySelector.appendChild(btn);
+    });
+
+    LANGUAGES.forEach(lang => {
+        const btn = document.createElement("button");
+        btn.className = "lang-btn" + (lang === "english" ? " active" : "");
+        btn.textContent = LANGUAGE_NAMES[lang];
+        btn.onclick = () => {
+            document.querySelectorAll("#sell-lang-selector .lang-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            sellCurrentLanguage = lang;
+        };
+        sellSelector.appendChild(btn);
+    });
+}
+
+// ===== SELLER REGISTRATION =====
+function registerSeller() {
+    const name = document.getElementById("seller-name").value.trim();
+    const phone = document.getElementById("seller-phone").value.trim();
+    const location = document.getElementById("seller-location").value.trim();
+    const language = document.getElementById("seller-language").value;
+
+    if (!name || !phone) {
+        alert("Please fill in all fields");
+        return;
+    }
+
+    fetch(`${API_BASE}/sellers`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone, location, language })
+    })
+    .then(r => r.json())
+    .then(seller => {
+        currentSeller = seller;
+        localStorage.setItem("seller", JSON.stringify(seller));
+        document.getElementById("seller-greeting").textContent = `👋 Welcome, ${seller.name}!`;
+        document.getElementById("sell-form").classList.remove("hidden");
+        document.querySelector(".card:first-child").classList.add("hidden");
+    })
+    .catch(e => alert("Error: " + e));
+}
+
+function initSellPage() {
+    const saved = localStorage.getItem("seller");
+    if (saved) {
+        currentSeller = JSON.parse(saved);
+        document.getElementById("seller-greeting").textContent = `👋 Welcome, ${currentSeller.name}!`;
+        document.getElementById("sell-form").classList.remove("hidden");
+        document.querySelector("#sell-page .card:first-child").classList.add("hidden");
+    }
+}
+
+// ===== VOICE RECORDING =====
+async function toggleSellMic() {
+    if (isRecording) stopRecording("sell");
+    else startRecording("sell");
+}
+
+async function toggleBuyMic() {
+    if (isRecording) stopRecording("buy");
+    else startRecording("buy");
+}
+
+async function startRecording(page) {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/wav";
+        mediaRecorder = new MediaRecorder(stream, { mimeType });
+
+        mediaRecorder.ondataavailable = e => {
+            if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+            stream.getTracks().forEach(t => t.stop());
+            const blob = new Blob(audioChunks, { type: mimeType });
+            await processAudio(blob, page);
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+
+        const btn = document.getElementById(page + "-mic-btn");
+        btn.classList.add("recording");
+        btn.textContent = "⏹️";
+        document.getElementById(page + "-recording-status").classList.remove("hidden");
+
+        setTimeout(() => {
+            if (isRecording) stopRecording(page);
+        }, 15000);
+    } catch (e) {
+        alert("Microphone access denied");
+    }
+}
+
+function stopRecording(page) {
+    if (mediaRecorder && isRecording) {
+        mediaRecorder.stop();
+        isRecording = false;
+
+        const btn = document.getElementById(page + "-mic-btn");
+        btn.classList.remove("recording");
+        btn.textContent = "🎙️";
+        document.getElementById(page + "-recording-status").classList.add("hidden");
+    }
+}
+
+async function processAudio(blob, page) {
+    const lang = page === "sell" ? sellCurrentLanguage : currentLanguage;
+    const formData = new FormData();
+    formData.append("audio", blob, "audio.webm");
+    formData.append("language", lang);
+
+    try {
+        const res = await fetch(`${API_BASE}/voice/transcribe?language=${lang}`, {
+            method: "POST",
+            body: formData
+        });
+
+        if (!res.ok) throw new Error("Transcription failed");
+
+        const data = await res.json();
+        lastTranscript = data.transcript;
+        lastExtracted = data.extracted;
+
+        if (page === "sell") {
+            document.getElementById("sell-transcript-text").textContent = `"${data.transcript}"`;
+            document.getElementById("sell-transcript").classList.remove("hidden");
+            showPreview(data.extracted);
+        } else {
+            document.getElementById("search-input").value = data.transcript;
+            searchProducts();
+        }
+    } catch (e) {
+        alert("Error: " + e.message);
+    }
+}
+
+function showPreview(extracted) {
+    document.getElementById("preview-name").textContent = extracted.name || "—";
+    document.getElementById("preview-qty").textContent = extracted.quantity || "—";
+    document.getElementById("preview-price").textContent = extracted.price_per_unit ? "₹" + extracted.price_per_unit : "—";
+    document.getElementById("preview-unit").textContent = extracted.unit || "—";
+    document.getElementById("sell-preview").classList.remove("hidden");
+}
+
+function confirmListing() {
+    if (!currentSeller || !lastExtracted) return;
+
+    const payload = {
+        seller_id: currentSeller.id,
+        seller_name: currentSeller.name,
+        seller_phone: currentSeller.phone,
+        seller_location: currentSeller.location,
+        language: sellCurrentLanguage,
+        voice_transcript: lastTranscript,
+        ...lastExtracted
+    };
+
+    fetch(`${API_BASE}/products`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(product => {
+        document.getElementById("sell-preview").classList.add("hidden");
+        document.getElementById("sell-transcript").classList.add("hidden");
+        document.getElementById("sell-success").classList.remove("hidden");
+    })
+    .catch(e => alert("Error: " + e));
+}
+
+function resetSellForm() {
+    lastExtracted = null;
+    lastTranscript = null;
+    document.getElementById("sell-transcript").classList.add("hidden");
+    document.getElementById("sell-preview").classList.add("hidden");
+    document.getElementById("sell-success").classList.add("hidden");
+}
+
+// ===== PRODUCTS =====
+async function loadProducts() {
+    const lang = currentLanguage ? `?language=${currentLanguage}` : "";
+    try {
+        const res = await fetch(`${API_BASE}/products${lang}`);
+        const products = await res.json();
+        displayProducts(products);
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function searchProducts() {
+    const q = document.getElementById("search-input").value.trim();
+    if (!q) {
+        loadProducts();
+        return;
+    }
+
+    const lang = currentLanguage ? `&language=${currentLanguage}` : "";
+    fetch(`${API_BASE}/products/search?q=${encodeURIComponent(q)}${lang}`)
+        .then(r => r.json())
+        .then(products => displayProducts(products))
+        .catch(e => console.error(e));
+}
+
+function displayProducts(products) {
+    const container = document.getElementById("products-list");
+    if (products.length === 0) {
+        container.innerHTML = "<p style='grid-column: 1/-1; text-align: center; color: #999;'>No products found</p>";
+        return;
+    }
+
+    container.innerHTML = products.map(p => `
+        <div class="product-card" onclick="openModal(${JSON.stringify(p).replace(/"/g, '&quot;')})">
+            <h3>${p.name}</h3>
+            ${p.name_original ? `<div class="original">${p.name_original}</div>` : ""}
+            <div class="details">
+                ${p.quantity ? `📦 ${p.quantity} ${p.unit || ""}` : ""}<br>
+                ${p.price_per_unit ? `💰 ₹${p.price_per_unit}` : ""}
+            </div>
+            <div class="seller">👤 ${p.seller_name} • 📍 ${p.seller_location || "—"}</div>
+        </div>
+    `).join("");
+}
+
+function openModal(product) {
+    document.getElementById("modal-body").innerHTML = `
+        <h2>${product.name}</h2>
+        ${product.name_original ? `<p style="color: #666; margin-bottom: 1rem;">${product.name_original}</p>` : ""}
+        <p><strong>Quantity:</strong> ${product.quantity} ${product.unit}</p>
+        <p><strong>Price:</strong> ₹${product.price_per_unit}</p>
+        <p><strong>Seller:</strong> ${product.seller_name}</p>
+        <p><strong>Phone:</strong> <a href="tel:${product.seller_phone}">${product.seller_phone}</a></p>
+        <p><strong>Location:</strong> ${product.seller_location}</p>
+        ${product.description ? `<p><strong>Description:</strong> ${product.description}</p>` : ""}
+        <a href="tel:${product.seller_phone}" class="btn btn-primary" style="display: block; text-align: center; margin-top: 1rem;">📞 Call Seller</a>
+    `;
+    document.getElementById("product-modal").classList.add("show");
+}
+
+function closeModal() {
+    document.getElementById("product-modal").classList.remove("show");
+}
+
+// ===== INIT =====
+initLanguageSelectors();
+goToPage("home");
+</script>
+
+</body>
+</html>
